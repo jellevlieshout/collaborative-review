@@ -1,0 +1,111 @@
+bucket_defaults:  # For all buckets
+  ram_quota_mb: 100
+  bucket_type: couchbase
+  num_replicas: 0
+  flush_enabled: false
+  conflict_resolution_type: sequence_number
+  eviction_policy: value_only
+  compression_mode: off
+
+collection_defaults:  # For all collections
+  max_ttl: 0  # seconds (0 = no expiry)
+
+buckets:
+  main:
+    defaults:  # Per-bucket defaults across envs
+      flush_enabled: true
+      compression_mode: passive
+    env_settings:
+      dev:
+        ram_quota_mb: 256
+        num_replicas: 0
+      test:
+        ram_quota_mb: 512
+        num_replicas: 1
+      staging:
+        ram_quota_mb: 1024
+        num_replicas: 2
+        flush_enabled: false
+        eviction_policy: full_eviction
+        compression_mode: active
+      prod:
+        ram_quota_mb: 4096
+        num_replicas: 3
+        flush_enabled: false
+        eviction_policy: full_eviction
+        compression_mode: active
+    scopes:
+      # Users scope - Authentication and user management
+      users:
+        collections:
+          profiles:
+            defaults:
+              max_ttl: 0  # No automatic expiry for user profiles
+          sessions:
+            defaults:
+              max_ttl: 7200  # 2 hours TTL for sessions
+            env_settings:
+              dev:
+                max_ttl: 7200  # 2 hours for development
+              staging:
+                max_ttl: 14400  # 4 hours for staging
+              prod:
+                max_ttl: 28800  # 8 hours for production
+          settings:
+            defaults:
+              max_ttl: 0  # No automatic expiry for user settings
+      
+      # Content scope - Domain objects and related data
+      content:
+        collections:
+          items:
+            defaults:
+              max_ttl: 0  # No automatic expiry for items
+          metadata:
+            defaults:
+              max_ttl: 0  # No automatic expiry for item metadata
+          attachments:
+            defaults:
+              max_ttl: 0  # No automatic expiry for attachments
+      
+      # Transactions scope - Audit logs and background operations
+      transactions:
+        collections:
+          events:
+            defaults:
+              max_ttl: 0  # Append-only, no expiry by default
+            env_settings:
+              dev:
+                max_ttl: 2592000  # 30 days retention in dev
+              staging:
+                max_ttl: 7776000  # 90 days retention in staging
+              prod:
+                max_ttl: 31536000  # 365 days retention in production
+          operations:
+            defaults:
+              max_ttl: 604800  # 7 days for completed operations
+            env_settings:
+              dev:
+                max_ttl: 86400  # 1 day in dev
+              prod:
+                max_ttl: 2592000  # 30 days in production
+      
+      # System scope - Configuration and system-level data
+      system:
+        collections:
+          config:
+            defaults:
+              max_ttl: 0  # No automatic expiry for system config
+          logs:
+            defaults:
+              max_ttl: 604800  # 7 days for logs
+            env_settings:
+              dev:
+                max_ttl: 86400  # 1 day in dev
+              staging:
+                max_ttl: 1209600  # 14 days in staging
+              prod:
+                max_ttl: 2592000  # 30 days in production
+          sequences:
+            defaults:
+              max_ttl: 0  # No automatic expiry for counters
